@@ -100,8 +100,23 @@ type Config struct {
 	// e.g. "1m", "30s". Defaults to empty (no wait).
 	BootWait string `mapstructure:"boot_wait"`
 
+	// CPUSockets, CPUCores and CPUThreads set the clone's CPU topology before
+	// its first real start (sockets x cores x threads vCPUs). Unset (0) keeps the
+	// template's value for that part; any set part replaces the template's whole
+	// topology, without CPU pinning.
+	CPUSockets int `mapstructure:"cpu_sockets"`
+	CPUCores   int `mapstructure:"cpu_cores"`
+	CPUThreads int `mapstructure:"cpu_threads"`
+
+	// RAM sets the clone's memory in MiB before its first real start, at least
+	// 128. Unset (0) keeps the template's.
+	RAM int `mapstructure:"ram"`
+
 	ctx interpolate.Context
 }
+
+// minRAMMiB is Sylve's smallest VM memory (128 MiB, its hardware API's minimum).
+const minRAMMiB = 128
 
 // bootWaitDuration parses BootWait as a time.Duration.
 // Returns 0 when BootWait is empty.
@@ -193,6 +208,12 @@ func (c *Config) Prepare(raws ...interface{}) ([]string, []string, error) {
 	}
 	if c.VMName == "" {
 		errs = packersdk.MultiErrorAppend(errs, errors.New("vm_name is required"))
+	}
+	if c.CPUSockets < 0 || c.CPUCores < 0 || c.CPUThreads < 0 {
+		errs = packersdk.MultiErrorAppend(errs, errors.New("cpu_sockets, cpu_cores and cpu_threads must be >= 1 when set"))
+	}
+	if c.RAM < 0 || (c.RAM > 0 && c.RAM < minRAMMiB) {
+		errs = packersdk.MultiErrorAppend(errs, fmt.Errorf("ram must be at least %d (MiB) when set", minRAMMiB))
 	}
 
 	// Auto-bastion: only for SSH communicator. When no explicit ssh_bastion_host

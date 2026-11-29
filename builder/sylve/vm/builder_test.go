@@ -105,3 +105,36 @@ func TestConfig_Prepare_MalformedSylveURL_SkipsAutoBastion(t *testing.T) {
 		t.Fatalf("unexpected Prepare error: %v", err)
 	}
 }
+
+func TestBuilder_Prepare_Hardware(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  map[string]interface{}
+		ok   bool
+	}{
+		{"unset", map[string]interface{}{}, true},
+		{"one CPU, 1 GiB", map[string]interface{}{"cpu_cores": 1, "ram": 1024}, true},
+		{"the smallest memory", map[string]interface{}{"ram": 128}, true},
+		{"less memory than Sylve allows", map[string]interface{}{"ram": 127}, false},
+		{"negative memory", map[string]interface{}{"ram": -1}, false},
+		{"negative sockets", map[string]interface{}{"cpu_sockets": -1}, false},
+		{"negative threads", map[string]interface{}{"cpu_threads": -2}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := map[string]interface{}{
+				"vm_name":         "vm1",
+				"source_template": "base",
+				"sylve_token":     "tok",
+				"communicator":    "ssh",
+				"ssh_username":    "root",
+			}
+			for k, v := range tc.set {
+				raw[k] = v
+			}
+			_, _, err := (&Builder{}).Prepare(raw)
+			if (err == nil) != tc.ok {
+				t.Errorf("Prepare error = %v, want ok = %v", err, tc.ok)
+			}
+		})
+	}
+}
