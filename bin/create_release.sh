@@ -20,22 +20,25 @@
 # Tags v0.1.0 and v0.1.1 are excluded from that workflow (manual releases).
 #
 # This script:
-# - Increments the PATCH in version/version.go (e.g. 0.1.2 -> 0.1.3)
+# - Increments the MINOR in version/version.go, PATCH to 0 (e.g. 0.2.7 -> 0.3.0):
+#   a release from main, as FlyingMonit's (its ADR 0054). With --patch the PATCH
+#   (e.g. 0.3.0 -> 0.3.1): a fix to the released line, nothing new
 # - Inserts a new section into CHANGELOG.md (git-cliff when available)
 # - Commits with chore(release): X.Y.Z and creates annotated tag vX.Y.Z
 # - With --push, publishes the branch and tag so the pipeline above runs
 #
 # The script performs the following tasks:
 # 1. Validate clean working tree and expected branch (default: main)
-# 2. Compute new semver (patch + 1)
+# 2. Compute new semver (minor + 1, patch 0; --patch: patch + 1)
 # 3. Generate changelog snippet and insert it after the # Changelog heading
 # 4. Update version/version.go
 # 5. Run format, tests, and linters (unless --skip-checks)
 # 6. Commit, tag, and optionally push (push triggers CI + GoReleaser + GitHub Release)
 #
 # Usage:
-#   ./bin/create_release.sh [--dry-run] [--no-push] [--skip-checks] [--branch <name>]
+#   ./bin/create_release.sh [--patch] [--dry-run] [--no-push] [--skip-checks] [--branch <name>]
 #
+#   --patch        A fix release: PATCH + 1 instead of MINOR + 1
 #   --dry-run      Print actions only; no file or git changes
 #   --no-push      Skip git push (commit and tag locally only; no GitHub Release)
 #   --skip-checks  Skip ./bin/format_files.sh, go test, ./bin/run_linter_checks.sh
@@ -60,6 +63,7 @@ repo_root="$(cd "$(dirname "${0}")/.." && pwd)"
 cd "${repo_root}" || exit 1
 
 dry_run=0
+level="minor"
 do_push=1
 skip_checks=0
 required_branch="main"
@@ -68,6 +72,10 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
     --dry-run)
         dry_run=1
+        shift
+        ;;
+    --patch)
+        level="patch"
         shift
         ;;
     --no-push)
@@ -87,8 +95,9 @@ while [ "$#" -gt 0 ]; do
         shift 2
         ;;
     --help | -h)
-        printf "Usage: %s [--dry-run] [--no-push] [--skip-checks] [--branch <name>]\n" "${script_name}"
-        printf "  Bump PATCH, changelog, chore(release) commit, tag vX.Y.Z, and push (default).\n"
+        printf "Usage: %s [--patch] [--dry-run] [--no-push] [--skip-checks] [--branch <name>]\n" "${script_name}"
+        printf "  Bump MINOR (PATCH 0; --patch: PATCH alone, a fix), changelog, chore(release) commit,\n"
+        printf "  tag vX.Y.Z, and push (default).\n"
         printf "  Push triggers GitHub Actions -> GoReleaser -> GitHub Release (see %s header).\n" "${script_name}"
         printf "  Use --no-push to commit and tag locally without pushing.\n"
         printf "  Tags v0.1.0 and v0.1.1 skip GoReleaser per .github/workflows/release.yml.\n"
@@ -116,10 +125,11 @@ read_version() {
     grep '^\tVersion' "${repo_root}/version/version.go" | sed 's/.*"\(.*\)"/\1/'
 }
 
-increment_patch() {
-    _ver="$1"
-    printf '%s\n' "${_ver}" | awk -F. 'NF == 3 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ {
-        printf "%d.%d.%d\n", $1, $2, $3 + 1
+# bump_version <version> <minor|patch>: MINOR + 1 and PATCH 0, or PATCH + 1.
+bump_version() {
+    printf '%s\n' "$1" | awk -F. -v level="$2" 'NF == 3 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ {
+        if (level == "patch") printf "%d.%d.%d\n", $1, $2, $3 + 1
+        else printf "%d.%d.0\n", $1, $2 + 1
         exit 0
     }
     { exit 1 }'
@@ -136,8 +146,8 @@ if ! printf '%s\n' "${current_version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; t
     exit 2
 fi
 
-new_version="$(increment_patch "${current_version}")" || {
-    printf "%b %b ERROR: could not increment patch for <%b>\n" "$(date "+%Y-%m-%d %H:%M:%S")" "${script_name}" "${current_version}"
+new_version="$(bump_version "${current_version}" "${level}")" || {
+    printf "%b %b ERROR: could not bump the %b of <%b>\n" "$(date "+%Y-%m-%d %H:%M:%S")" "${script_name}" "${level}" "${current_version}"
     exit 2
 }
 

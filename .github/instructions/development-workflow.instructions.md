@@ -55,8 +55,10 @@ go test ./...                 # Unit tests
 
 ### Release Process
 
-**Patch release (typical):** on `main` with a clean working tree, bump PATCH, refresh `CHANGELOG.md`, commit, tag, and
-push:
+**Release (typical):** on `main` with a clean working tree, bump MINOR (PATCH 0: `0.2.7` → `0.3.0`), refresh
+`CHANGELOG.md`, commit, tag, and push -- as FlyingMonit releases (its ADR 0054: a release from `main` is `x.y.0`). A
+**fix release** to the line already out (nothing new) bumps PATCH alone: `./bin/create_release.sh --patch`
+(`0.3.0` → `0.3.1`):
 
 ```bash
 ./bin/format_files.sh
@@ -69,7 +71,8 @@ go test ./...
 **What `bin/create_release.sh` does:**
 
 1. Requires the current branch to be `main` (override with `--branch <name>`) and the working tree to be clean
-2. Reads `Version` from `version/version.go`, increments **PATCH** only (e.g. `0.1.2` → `0.1.3`)
+2. Reads `Version` from `version/version.go`, increments **MINOR** and sets PATCH to 0 (e.g. `0.2.7` → `0.3.0`);
+   with `--patch`, **PATCH** alone (e.g. `0.3.0` → `0.3.1`)
 3. Prepends a new section to `CHANGELOG.md` using **git-cliff** (`--unreleased`) when `git-cliff` is in `PATH`, else a
    minimal stub
 4. Writes the new `Version` into `version/version.go`
@@ -139,8 +142,8 @@ git push origin development
 Use **SemVer** `X.Y.Z` for the version _value_ (what users see in `packer version` and templates).
 
 - **MAJOR (X)**: Breaking changes to the plugin config or builder API
-- **MINOR (Y)**: New backwards-compatible features
-- **PATCH (Z)**: Bug fixes, backwards-compatible changes
+- **MINOR (Y)**: Every release from `main` (`./bin/create_release.sh`), new backwards-compatible features with it
+- **PATCH (Z)**: A fix to the released line alone, nothing new (`./bin/create_release.sh --patch`)
 - **Pre-release** (optional): `X.Y.Z-alpha.1`, `X.Y.Z-beta.1`, `X.Y.Z-rc.1`
 
 ### Git tags and Packer releases (HashiCorp-style)
