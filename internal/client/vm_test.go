@@ -642,3 +642,64 @@ func TestReattachVMNetwork_Error(t *testing.T) {
 		t.Fatal("expected error for 400 response, got nil")
 	}
 }
+
+// ---------------------------------------------------------------------------
+// ModifyVMCPU / ModifyVMRAM
+// ---------------------------------------------------------------------------
+
+func TestModifyVMCPU_Success(t *testing.T) {
+	var got map[string]interface{}
+	c, srv := serveVM(t, "/api/vm/5/hardware/cpu", http.MethodPut, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		okJSON(w, APIResponse[interface{}]{Status: "ok"})
+	})
+	defer srv.Close()
+
+	if err := c.ModifyVMCPU(5, 1, 2, 1); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got["cpuSockets"] != float64(1) || got["cpuCores"] != float64(2) || got["cpuThreads"] != float64(1) {
+		t.Errorf("topology = %v, want 1 socket, 2 cores, 1 thread", got)
+	}
+	if pins, ok := got["cpuPinning"].([]interface{}); !ok || len(pins) != 0 {
+		t.Errorf("cpuPinning = %v, want [] (Sylve replaces the whole configuration)", got["cpuPinning"])
+	}
+}
+
+func TestModifyVMCPU_Error(t *testing.T) {
+	c, srv := serveVM(t, "/api/vm/5/hardware/cpu", http.MethodPut, func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"status":"error","error":"no_changes_detected: 5"}`, http.StatusBadRequest)
+	})
+	defer srv.Close()
+
+	if err := c.ModifyVMCPU(5, 1, 1, 1); err == nil {
+		t.Fatal("expected error for 400 response, got nil")
+	}
+}
+
+func TestModifyVMRAM_Success(t *testing.T) {
+	var got ModifyRAMRequest
+	c, srv := serveVM(t, "/api/vm/5/hardware/ram", http.MethodPut, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		okJSON(w, APIResponse[interface{}]{Status: "ok"})
+	})
+	defer srv.Close()
+
+	if err := c.ModifyVMRAM(5, 1024*1024*1024); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.RAM != 1024*1024*1024 {
+		t.Errorf("RAM = %d, want 1 GiB in bytes", got.RAM)
+	}
+}
+
+func TestModifyVMRAM_Error(t *testing.T) {
+	c, srv := serveVM(t, "/api/vm/5/hardware/ram", http.MethodPut, func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "conflict", http.StatusConflict)
+	})
+	defer srv.Close()
+
+	if err := c.ModifyVMRAM(5, 1024); err == nil {
+		t.Fatal("expected error for 409 response, got nil")
+	}
+}

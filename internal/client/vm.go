@@ -265,6 +265,45 @@ func (c *Client) UpdateStorageBootOrder(rid uint, storageID int, bootOrder int) 
 	return nil
 }
 
+// ModifyCPURequest is sent to PUT /api/vm/:rid/hardware/cpu. Sylve replaces the
+// whole CPU configuration: CPUPinning empty removes any pinning.
+type ModifyCPURequest struct {
+	CPUSockets int           `json:"cpuSockets"`
+	CPUCores   int           `json:"cpuCores"`
+	CPUThreads int           `json:"cpuThreads"`
+	CPUPinning []interface{} `json:"cpuPinning"`
+}
+
+// ModifyRAMRequest is sent to PUT /api/vm/:rid/hardware/ram. RAM is in bytes,
+// as CreateVMRequest's.
+type ModifyRAMRequest struct {
+	RAM int `json:"ram"`
+}
+
+// ModifyVMCPU calls PUT /api/vm/:rid/hardware/cpu to set the VM's CPU topology
+// (sockets x cores x threads vCPUs), without pinning. The VM must be shut off;
+// Sylve answers an unchanged topology with an error (no_changes_detected), so
+// call it only for a change.
+func (c *Client) ModifyVMCPU(rid uint, sockets, cores, threads int) error {
+	req := ModifyCPURequest{CPUSockets: sockets, CPUCores: cores, CPUThreads: threads, CPUPinning: []interface{}{}}
+	var resp APIResponse[interface{}]
+	if err := c.put(fmt.Sprintf("/vm/%d/hardware/cpu", rid), req, &resp); err != nil {
+		return fmt.Errorf("ModifyVMCPU rid=%d: %w", rid, err)
+	}
+	return nil
+}
+
+// ModifyVMRAM calls PUT /api/vm/:rid/hardware/ram to set the VM's memory in
+// bytes (at least 128 MiB). The VM must be shut off; Sylve answers an unchanged
+// size with an error, so call it only for a change.
+func (c *Client) ModifyVMRAM(rid uint, bytes int) error {
+	var resp APIResponse[interface{}]
+	if err := c.put(fmt.Sprintf("/vm/%d/hardware/ram", rid), ModifyRAMRequest{RAM: bytes}, &resp); err != nil {
+		return fmt.Errorf("ModifyVMRAM rid=%d: %w", rid, err)
+	}
+	return nil
+}
+
 // DetachVMNetwork calls DELETE /api/vm/:rid/networks/:networkId to remove a
 // NIC database record from the VM. When the NIC was created with
 // enable=false it is never added to the stored libvirt XML; Sylve's

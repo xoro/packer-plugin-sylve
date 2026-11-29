@@ -82,6 +82,10 @@ type FlatConfig struct {
 	SSHBastionDisabled        *bool             `mapstructure:"ssh_bastion_disabled" cty:"ssh_bastion_disabled" hcl:"ssh_bastion_disabled"`
 	KeepRegistered            *bool             `mapstructure:"keep_registered" cty:"keep_registered" hcl:"keep_registered"`
 	BootWait                  *string           `mapstructure:"boot_wait" cty:"boot_wait" hcl:"boot_wait"`
+	CPUSockets                *int              `mapstructure:"cpu_sockets" cty:"cpu_sockets" hcl:"cpu_sockets"`
+	CPUCores                  *int              `mapstructure:"cpu_cores" cty:"cpu_cores" hcl:"cpu_cores"`
+	CPUThreads                *int              `mapstructure:"cpu_threads" cty:"cpu_threads" hcl:"cpu_threads"`
+	RAM                       *int              `mapstructure:"ram" cty:"ram" hcl:"ram"`
 }
 
 // FlatMapstructure returns a new FlatConfig.
@@ -168,6 +172,10 @@ func (*FlatConfig) HCL2Spec() map[string]hcldec.Spec {
 		"ssh_bastion_disabled":         &hcldec.AttrSpec{Name: "ssh_bastion_disabled", Type: cty.Bool, Required: false},
 		"keep_registered":              &hcldec.AttrSpec{Name: "keep_registered", Type: cty.Bool, Required: false},
 		"boot_wait":                    &hcldec.AttrSpec{Name: "boot_wait", Type: cty.String, Required: false},
+		"cpu_sockets":                  &hcldec.AttrSpec{Name: "cpu_sockets", Type: cty.Number, Required: false},
+		"cpu_cores":                    &hcldec.AttrSpec{Name: "cpu_cores", Type: cty.Number, Required: false},
+		"cpu_threads":                  &hcldec.AttrSpec{Name: "cpu_threads", Type: cty.Number, Required: false},
+		"ram":                          &hcldec.AttrSpec{Name: "ram", Type: cty.Number, Required: false},
 	}
 	return s
 }

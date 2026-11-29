@@ -140,6 +140,7 @@ func (b *Builder) Run(ctx context.Context, ui packersdk.Ui, hook packersdk.Hook)
 	steps := []multistep.Step{
 		&StepCreateFromTemplate{Config: &b.config},
 		&StepFixNIC{Config: &b.config},
+		&StepSetHardware{Config: &b.config},
 		&StepStartVM{Config: &b.config},
 		&StepBootWait{Config: &b.config},
 		&sylvecommon.StepDiscoverIP{

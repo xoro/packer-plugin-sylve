@@ -184,6 +184,35 @@ password pair. Exactly one authentication method must be provided.
   storages are snapshotted; raw image and other storage types are skipped.
   Defaults to `false`.
 
+### Hardware Configuration
+
+The clone's size, set before its first real start; a template's size suits what
+it was built for, a clone may need less (a test) or more. Each part left unset
+keeps the template's value. Sylve changes hardware only while the VM is shut
+off, and the builder sends only what differs from the template.
+
+**Optional**:
+
+- `cpu_sockets` (int) - Number of vCPU sockets.
+
+- `cpu_cores` (int) - Number of vCPU cores per socket.
+
+- `cpu_threads` (int) - Number of threads per core. Setting any of the three
+  replaces the template's whole CPU topology (sockets x cores x threads vCPUs),
+  without CPU pinning.
+
+- `ram` (int) - Memory in MiB, at least `128`.
+
+```hcl
+source "sylve-vm" "test" {
+  source_template = "debian-13-base"
+  vm_name         = "debian-test"
+  cpu_cores       = 1
+  ram             = 1024
+  # ...
+}
+```
+
 ### Boot Configuration
 
 **Optional**:
