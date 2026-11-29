@@ -3,6 +3,17 @@
 
 # Changelog
 
+## [0.3.0] - 2026-11-29
+
+### Features
+
+- _(vm)_ Cpu_sockets, cpu_cores, cpu_threads and ram for the clone
+- _(release)_ A release from main is x.y.0, --patch for a fix
+
+### Bug Fixes
+
+- _(deps)_ Gorilla/websocket at the fix of GO-2026-6278
+
 ## [0.2.7] - 2026-11-28
 
 ### Bug Fixes
