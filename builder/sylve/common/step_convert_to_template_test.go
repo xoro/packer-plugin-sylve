@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // Copyright (c) 2026, Timo Pallach (timo@pallach.de).
 
-package iso
+package common
 
 import (
 	"context"
@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/packer-plugin-sdk/multistep"
+	"github.com/hashicorp/packer-plugin-sdk/packer"
 
 	"github.com/xoro/packer-plugin-sylve/internal/client"
 )
@@ -88,12 +89,12 @@ func runConvertStep(t *testing.T, ctx context.Context, srv *httptest.Server, wit
 	templatePollInterval, templateMaxWait = time.Millisecond, 2*time.Second
 
 	state := new(multistep.BasicStateBag)
-	state.Put("ui", newMockUI())
+	state.Put("ui", &packer.MockUi{})
 	state.Put("vm_rid", uint(9))
 	if withVMID {
 		state.Put("vm_id", uint(3))
 	}
-	step := &StepConvertToTemplate{Config: &Config{SylveURL: srv.URL, SylveToken: "tok", TLSSkipVerify: true, TemplateName: "base"}}
+	step := &StepConvertToTemplate{SylveURL: srv.URL, SylveToken: "tok", TLSSkipVerify: true, TemplateName: "base"}
 	defer step.Cleanup(state)
 	return step.Run(ctx, state), state
 }
@@ -108,7 +109,7 @@ func stepError(state multistep.StateBag) string {
 
 func TestStepConvertToTemplate_NoTemplateNameDoesNothing(t *testing.T) {
 	state := new(multistep.BasicStateBag)
-	step := &StepConvertToTemplate{Config: &Config{SylveURL: "http://127.0.0.1:1"}}
+	step := &StepConvertToTemplate{SylveURL: "http://127.0.0.1:1"}
 	if got := step.Run(context.Background(), state); got != multistep.ActionContinue {
 		t.Fatalf("Run() = %v, want ActionContinue", got)
 	}

@@ -67,6 +67,11 @@ func (s *StepWinRMTunnel) Run(_ context.Context, state multistep.StateBag) multi
 		return multistep.ActionContinue
 	}
 
+	// ssh_bastion_disabled: Packer reaches the VMs directly -- for WinRM too.
+	if s.Config.SSHBastionDisabled {
+		return multistep.ActionContinue
+	}
+
 	vmIP, ok := state.Get("instance_ip").(string)
 	if !ok || vmIP == "" {
 		state.Put("error", fmt.Errorf("winrm tunnel: instance_ip not set in state bag"))

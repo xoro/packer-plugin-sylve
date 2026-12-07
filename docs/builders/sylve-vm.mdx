@@ -242,12 +242,18 @@ source "sylve-vm" "test" {
   `destroy = true`.
 
 - `ssh_bastion_disabled` (bool) - Turns the automatic SSH bastion through the
-  Sylve host off: Packer reaches the VMs directly, e.g. when it runs in a VM on
-  the same switch. Defaults to `false`.
+  Sylve host off -- and the WinRM tunnel through it: Packer reaches the VMs
+  directly, e.g. when it runs in a VM on the same switch. Defaults to `false`.
 
 - `destroy` (bool) - When `true`, the VM and all its storage are deleted from
   Sylve after a successful build. Defaults to `false`. When set, `keep_registered`
   is ignored.
+
+- `template_name` (string) - When set, saves the provisioned VM as a Sylve VM
+  template of this name after it shut down, so that other sylve-vm builds start
+  from it (`source_template`) -- as `sylve-iso`'s `template_name`. Sylve requires
+  the name to be unique. The artifact exports the template as
+  `SYLVE_TEMPLATE_NAME` and `SYLVE_TEMPLATE_ID`. Defaults to empty: no template.
 
 ### Communicator Configuration
 

@@ -84,7 +84,7 @@ type Config struct {
 	// shutdown is handled by boot_command or scripts.
 	ShutdownCommand string `mapstructure:"shutdown_command"`
 
-	// SSHBastionDisabled turns the automatic SSH bastion through the Sylve
+	// SSHBastionDisabled turns the automatic SSH bastion -- and the WinRM tunnel -- through the Sylve
 	// host off: Packer reaches the VMs directly, e.g. when it runs in a VM on
 	// the same switch. Default false.
 	SSHBastionDisabled bool `mapstructure:"ssh_bastion_disabled"`
@@ -93,6 +93,13 @@ type Config struct {
 	// Defaults to true. When false, the VM and its disks are deleted after a
 	// successful build.
 	KeepRegistered bool `mapstructure:"keep_registered"`
+
+	// TemplateName, when set, saves the provisioned VM as a Sylve VM template of
+	// this name after it shut down -- before keep_registered decides about the
+	// VM itself --, so that other sylve-vm builds start from it, as
+	// sylve-iso's template_name. The artifact exports the template as
+	// SYLVE_TEMPLATE_NAME and SYLVE_TEMPLATE_ID. Defaults to empty: no template.
+	TemplateName string `mapstructure:"template_name"`
 
 	// BootWait is the duration to wait after the VM's IP is discovered before
 	// attempting the communicator connection. Useful for Windows guests that need

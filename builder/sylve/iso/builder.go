@@ -225,7 +225,12 @@ func (b *Builder) defaultISOSteps() []multistep.Step {
 		},
 		new(commonsteps.StepProvision),
 		&StepShutdown{Config: &b.config},
-		&StepConvertToTemplate{Config: &b.config},
+		&sylvecommon.StepConvertToTemplate{
+			SylveURL:      b.config.SylveURL,
+			SylveToken:    b.config.SylveToken,
+			TLSSkipVerify: b.config.TLSSkipVerify,
+			TemplateName:  b.config.TemplateName,
+		},
 		&sylvecommon.StepDeleteVM{
 			SylveURL:      b.config.SylveURL,
 			SylveToken:    b.config.SylveToken,
