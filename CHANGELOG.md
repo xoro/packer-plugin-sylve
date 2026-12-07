@@ -3,6 +3,13 @@
 
 # Changelog
 
+## [0.4.0] - 2026-12-07
+
+### Features
+
+- _(vm)_ Template_name saves the provisioned VM as a template
+- _(vm)_ Ssh_bastion_disabled skips the WinRM tunnel too
+
 ## [0.3.0] - 2026-11-29
 
 ### Features
