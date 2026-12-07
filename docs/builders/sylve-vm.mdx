@@ -242,8 +242,8 @@ source "sylve-vm" "test" {
   `destroy = true`.
 
 - `ssh_bastion_disabled` (bool) - Turns the automatic SSH bastion through the
-  Sylve host off: Packer reaches the VMs directly, e.g. when it runs in a VM on
-  the same switch. Defaults to `false`.
+  Sylve host off -- and the WinRM tunnel through it: Packer reaches the VMs
+  directly, e.g. when it runs in a VM on the same switch. Defaults to `false`.
 
 - `destroy` (bool) - When `true`, the VM and all its storage are deleted from
   Sylve after a successful build. Defaults to `false`. When set, `keep_registered`

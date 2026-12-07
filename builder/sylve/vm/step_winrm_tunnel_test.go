@@ -44,6 +44,22 @@ func TestStepWinRMTunnel_SkipWinRMHostExplicit(t *testing.T) {
 	}
 }
 
+// ssh_bastion_disabled: Packer reaches the VMs directly -- no WinRM tunnel
+// either, the VM's own address used.
+func TestStepWinRMTunnel_SkipBastionDisabled(t *testing.T) {
+	cfg := &Config{SylveURL: "https://sylve.example:8181", SSHBastionDisabled: true}
+	cfg.Config.Type = "winrm"
+	state := newTestState(t)
+	state.Put("instance_ip", "10.200.0.5")
+	step := &StepWinRMTunnel{Config: cfg}
+	if action := step.Run(context.Background(), state); action != multistep.ActionContinue {
+		t.Fatalf("expected ActionContinue with ssh_bastion_disabled, got %v", action)
+	}
+	if step.listener != nil {
+		t.Error("a tunnel was opened with ssh_bastion_disabled")
+	}
+}
+
 func TestStepWinRMTunnel_SkipLocalSylveURL(t *testing.T) {
 	cfg := &Config{SylveURL: "https://127.0.0.1:8181"}
 	cfg.Config.Type = "winrm"

@@ -84,7 +84,7 @@ type Config struct {
 	// shutdown is handled by boot_command or scripts.
 	ShutdownCommand string `mapstructure:"shutdown_command"`
 
-	// SSHBastionDisabled turns the automatic SSH bastion through the Sylve
+	// SSHBastionDisabled turns the automatic SSH bastion -- and the WinRM tunnel -- through the Sylve
 	// host off: Packer reaches the VMs directly, e.g. when it runs in a VM on
 	// the same switch. Default false.
 	SSHBastionDisabled bool `mapstructure:"ssh_bastion_disabled"`
