@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // Copyright (c) 2026, Timo Pallach (timo@pallach.de).
 
-package iso
+package common
 
 import (
 	"context"
@@ -15,14 +15,17 @@ import (
 )
 
 // StepConvertToTemplate saves the shut-off build VM as a Sylve VM template
-// named template_name, so that sylve-vm builds can start from it. It does
-// nothing when template_name is empty.
+// named TemplateName, so that sylve-vm builds can start from it -- the step of
+// both builders' template_name. It does nothing when TemplateName is empty.
 //
 // It runs after StepShutdown, because Sylve only converts shut-off VMs, and
 // before StepDeleteVM, because the template keeps its own copy of the disks.
 // On success it puts "template_id" and "template_name" into the state bag.
 type StepConvertToTemplate struct {
-	Config *Config
+	SylveURL      string
+	SylveToken    string
+	TLSSkipVerify bool
+	TemplateName  string
 }
 
 // templatePollInterval and templateMaxWait are overridable in tests. Copying
@@ -36,13 +39,13 @@ var (
 // the build when Sylve rejects the conversion, the task fails, the wait times
 // out or is cancelled, or the template cannot be found afterwards.
 func (s *StepConvertToTemplate) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
-	name := s.Config.TemplateName
+	name := s.TemplateName
 	if name == "" {
 		return multistep.ActionContinue
 	}
 	ui := state.Get("ui").(packersdk.Ui)
 	rid, _ := state.Get("vm_rid").(uint)
-	c := client.New(s.Config.SylveURL, s.Config.SylveToken, s.Config.TLSSkipVerify)
+	c := client.New(s.SylveURL, s.SylveToken, s.TLSSkipVerify)
 
 	halt := func(err error) multistep.StepAction {
 		state.Put("error", err)

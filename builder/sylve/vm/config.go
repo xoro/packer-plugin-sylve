@@ -94,6 +94,13 @@ type Config struct {
 	// successful build.
 	KeepRegistered bool `mapstructure:"keep_registered"`
 
+	// TemplateName, when set, saves the provisioned VM as a Sylve VM template of
+	// this name after it shut down -- before keep_registered decides about the
+	// VM itself --, so that other sylve-vm builds start from it, as
+	// sylve-iso's template_name. The artifact exports the template as
+	// SYLVE_TEMPLATE_NAME and SYLVE_TEMPLATE_ID. Defaults to empty: no template.
+	TemplateName string `mapstructure:"template_name"`
+
 	// BootWait is the duration to wait after the VM's IP is discovered before
 	// attempting the communicator connection. Useful for Windows guests that need
 	// time to start WinRM after the DHCP lease becomes visible. HCL duration,

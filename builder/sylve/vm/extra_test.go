@@ -41,6 +41,24 @@ func TestBuilder_buildArtifact(t *testing.T) {
 	}
 }
 
+// A build saved as a template (template_name) exports the template in its
+// artifact, as sylve-iso's.
+func TestBuilder_buildArtifact_Template(t *testing.T) {
+	b := &Builder{}
+	state := newTestState(t)
+	state.Put("vm_rid", uint(9))
+	state.Put("template_name", "base")
+	state.Put("template_id", uint(5))
+
+	data := b.buildArtifact(state).StateData
+	if data["SYLVE_TEMPLATE_NAME"] != "base" || data["SYLVE_TEMPLATE_ID"] != "5" {
+		t.Errorf("StateData = %v, want the template base (id 5)", data)
+	}
+	if _, ok := b.buildArtifact(newTestState(t)).StateData["SYLVE_TEMPLATE_NAME"]; ok {
+		t.Error("a build without template_name exports a template")
+	}
+}
+
 func TestBuilder_instanceIPFromState_Present(t *testing.T) {
 	b := &Builder{}
 	state := newTestState(t)

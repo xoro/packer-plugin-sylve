@@ -249,6 +249,12 @@ source "sylve-vm" "test" {
   Sylve after a successful build. Defaults to `false`. When set, `keep_registered`
   is ignored.
 
+- `template_name` (string) - When set, saves the provisioned VM as a Sylve VM
+  template of this name after it shut down, so that other sylve-vm builds start
+  from it (`source_template`) -- as `sylve-iso`'s `template_name`. Sylve requires
+  the name to be unique. The artifact exports the template as
+  `SYLVE_TEMPLATE_NAME` and `SYLVE_TEMPLATE_ID`. Defaults to empty: no template.
+
 ### Communicator Configuration
 
 The builder supports the standard Packer communicator blocks. See the

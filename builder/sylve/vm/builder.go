@@ -156,6 +156,12 @@ func (b *Builder) Run(ctx context.Context, ui packersdk.Ui, hook packersdk.Hook)
 		},
 		new(commonsteps.StepProvision),
 		&StepShutdown{Config: &b.config},
+		&sylvecommon.StepConvertToTemplate{
+			SylveURL:      b.config.SylveURL,
+			SylveToken:    b.config.SylveToken,
+			TLSSkipVerify: b.config.TLSSkipVerify,
+			TemplateName:  b.config.TemplateName,
+		},
 		&sylvecommon.StepDeleteVM{
 			SylveURL:      b.config.SylveURL,
 			SylveToken:    b.config.SylveToken,
@@ -191,7 +197,7 @@ func (b *Builder) instanceIPFromState(s multistep.StateBag) (string, error) {
 func (b *Builder) buildArtifact(state multistep.StateBag) *sylvecommon.Artifact {
 	vmRID, _ := state.Get("vm_rid").(uint)
 	vmID, _ := state.Get("vm_id").(uint)
-	return &sylvecommon.Artifact{
+	artifact := &sylvecommon.Artifact{
 		BuilderID: BuilderID,
 		VMRID:     vmRID,
 		VMID:      vmID,
@@ -200,4 +206,9 @@ func (b *Builder) buildArtifact(state multistep.StateBag) *sylvecommon.Artifact 
 			"vm_id":  vmID,
 		},
 	}
+	if name, ok := state.Get("template_name").(string); ok {
+		artifact.StateData["SYLVE_TEMPLATE_NAME"] = name
+		artifact.StateData["SYLVE_TEMPLATE_ID"] = fmt.Sprintf("%d", state.Get("template_id"))
+	}
+	return artifact
 }
