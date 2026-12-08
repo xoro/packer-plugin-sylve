@@ -305,6 +305,50 @@ func TestStepShutdown_PostStopVMAfterShutdownCommand_NonFatal(t *testing.T) {
 	}
 }
 
+// A guest sent its shutdown_command powers itself off: no Sylve stop (a
+// power-off) cuts it off before the deadline.
+func TestStepShutdown_ShutdownCommand_GuestShutsDownWithoutStop(t *testing.T) {
+	origPoll := shutdownPollInterval
+	origMax := shutdownMaxWait
+	shutdownPollInterval = 10 * time.Millisecond
+	shutdownMaxWait = 5 * time.Second
+	t.Cleanup(func() {
+		shutdownPollInterval = origPoll
+		shutdownMaxWait = origMax
+	})
+
+	const rid uint = 74
+	var stops, polls atomic.Int32
+	mux := http.NewServeMux()
+	mux.HandleFunc(fmt.Sprintf("/api/vm/%d/actions/stop", rid), func(w http.ResponseWriter, _ *http.Request) {
+		stops.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "success", "data": nil})
+	})
+	mux.HandleFunc(fmt.Sprintf("/api/vm/simple/%d", rid), func(w http.ResponseWriter, _ *http.Request) {
+		state := client.DomainStateRunning // shutting down for three polls
+		if polls.Add(1) > 3 {
+			state = client.DomainStateShutoff
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(client.APIResponse[client.SimpleVM]{Status: "success", Data: client.SimpleVM{RID: rid, State: state}})
+	})
+	srv := httptest.NewTLSServer(mux)
+	t.Cleanup(srv.Close)
+
+	cfg := &Config{SylveURL: srv.URL, TLSSkipVerify: true, ShutdownCommand: "shutdown /s /t 5"}
+	state := newTestState(t)
+	state.Put("vm_rid", rid)
+	state.Put("communicator", new(packersdk.MockCommunicator))
+
+	if (&StepShutdown{Config: cfg}).Run(context.Background(), state) != multistep.ActionContinue {
+		t.Fatal("expected Continue")
+	}
+	if n := stops.Load(); n != 0 {
+		t.Errorf("Sylve stop called %d times while the guest shut itself down", n)
+	}
+}
+
 type shutdownFailStartCommunicator struct {
 	packersdk.MockCommunicator
 }

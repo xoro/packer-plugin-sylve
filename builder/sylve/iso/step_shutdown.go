@@ -59,12 +59,9 @@ func (s *StepShutdown) Run(ctx context.Context, state multistep.StateBag) multis
 
 	c := client.New(s.Config.SylveURL, s.Config.SylveToken, s.Config.TLSSkipVerify)
 
-	// Issue a Sylve-side stop so bhyve is definitely halted even if the guest
-	// poweroff raced with the SSH exit.  Errors are non-fatal: the VM may
-	// already be stopped.
-	if err := c.StopVM(rid); err != nil {
-		ui.Say(fmt.Sprintf("VM rid=%d Sylve stop (post-poweroff): %s (may already be stopped)", rid, err))
-	}
+	// No Sylve-side stop now: it is a power-off, and a guest cut off mid-shutdown
+	// loses what it had not written. The guest is given until the deadline
+	// below to power itself off; only then is it forced.
 
 	// Wait for the domain to stop running.
 	//

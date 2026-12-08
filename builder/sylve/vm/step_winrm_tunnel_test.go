@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -195,7 +196,7 @@ func serveTestSSHConn(conn net.Conn, cfg *gossh.ServerConfig) {
 			_ = newChan.Reject(gossh.ConnectionFailed, "bad payload")
 			continue
 		}
-		target, err := net.Dial("tcp", fmt.Sprintf("%s:%d", payload.DestAddr, payload.DestPort))
+		target, err := net.Dial("tcp", net.JoinHostPort(payload.DestAddr, strconv.Itoa(int(payload.DestPort))))
 		if err != nil {
 			_ = newChan.Reject(gossh.ConnectionFailed, err.Error())
 			continue

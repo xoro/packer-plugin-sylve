@@ -16,9 +16,13 @@ import (
 )
 
 // StepShutdown shuts the VM down after provisioning. When shutdown_command is
-// non-empty it is sent over the communicator (SSH or WinRM) first; otherwise
-// Sylve's StopVM API is called directly. After the graceful or forced shutdown
-// request the step polls until the domain is no longer running.
+// non-empty it is sent over the communicator (SSH or WinRM) and the guest is
+// given until shutdownMaxWait to power itself off -- Sylve's StopVM is a
+// power-off, and a guest cut off mid-shutdown loses what it had not written
+// (Windows' registry: settings made by the provisioners missing from the
+// template). Without shutdown_command Sylve's StopVM is called at once. The
+// step polls until the domain is no longer running, forcing a stop at the
+// deadline.
 type StepShutdown struct {
 	Config *Config
 }
@@ -61,11 +65,13 @@ func (s *StepShutdown) Run(ctx context.Context, state multistep.StateBag) multis
 		cmd.Wait()
 	}
 
-	// Issue a Sylve-side stop to ensure bhyve is halted even if the guest
-	// poweroff raced with the communicator exit, or when no shutdown_command
-	// was configured. Errors are non-fatal: the VM may already be stopped.
-	if err := c.StopVM(rid); err != nil {
-		ui.Say(fmt.Sprintf("VM rid=%d Sylve stop: %s (may already be stopped)", rid, err))
+	// Without a shutdown_command Sylve stops the VM. With one the guest shuts
+	// itself down: a stop now would cut it off (forced at the deadline below).
+	// Errors are non-fatal: the VM may already be stopped.
+	if s.Config.ShutdownCommand == "" {
+		if err := c.StopVM(rid); err != nil {
+			ui.Say(fmt.Sprintf("VM rid=%d Sylve stop: %s (may already be stopped)", rid, err))
+		}
 	}
 
 	// Wait for the domain to stop running.
