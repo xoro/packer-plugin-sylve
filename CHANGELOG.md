@@ -3,6 +3,12 @@
 
 # Changelog
 
+## [0.4.1] - 2026-12-08
+
+### Bug Fixes
+
+- _(builders)_ The guest shuts itself down before Sylve stops it
+
 ## [0.4.0] - 2026-12-07
 
 ### Features
