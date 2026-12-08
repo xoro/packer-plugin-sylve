@@ -79,9 +79,10 @@ type Config struct {
 
 	// ShutdownCommand is the command used to shut down the VM gracefully before
 	// the builder finishes. The command is sent via the communicator (SSH or
-	// WinRM). When empty, no shutdown command is sent — the builder calls the
-	// Sylve StopVM API directly. Leave empty for Windows guests where WinRM-based
-	// shutdown is handled by boot_command or scripts.
+	// WinRM) and the guest is given up to 5 minutes to power itself off; only
+	// then is the VM stopped through Sylve (a power-off). When empty, no
+	// shutdown command is sent — the builder calls the Sylve StopVM API
+	// directly, which cuts the guest off: what it has not written is lost.
 	ShutdownCommand string `mapstructure:"shutdown_command"`
 
 	// SSHBastionDisabled turns the automatic SSH bastion -- and the WinRM tunnel -- through the Sylve

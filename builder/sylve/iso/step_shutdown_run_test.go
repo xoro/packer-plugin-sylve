@@ -326,3 +326,47 @@ func TestStepShutdown_SylveUnreachableAfterShutdown(t *testing.T) {
 		t.Fatalf("Run() = %v, want ActionContinue", got)
 	}
 }
+
+// TestStepShutdown_GuestShutsDownWithoutStop: a guest sent its shutdown_command
+// powers itself off; no Sylve stop (a power-off) cuts it off before the
+// deadline.
+func TestStepShutdown_GuestShutsDownWithoutStop(t *testing.T) {
+	restoreShutdownDurations(t)
+	const rid = 8
+	var stops, polls atomic.Int32
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.URL.Path == fmt.Sprintf("/api/vm/%d/actions/stop", rid):
+			stops.Add(1)
+			_ = json.NewEncoder(w).Encode(client.APIResponse[interface{}]{Status: "ok"})
+		case strings.HasPrefix(r.URL.Path, "/api/vm/simple/"):
+			state := client.DomainStateRunning // shutting down for three polls
+			if polls.Add(1) > 3 {
+				state = client.DomainStateShutoff
+			}
+			_ = json.NewEncoder(w).Encode(client.APIResponse[client.SimpleVM]{
+				Status: "ok", Data: client.SimpleVM{RID: rid, State: state},
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	step := &StepShutdown{Config: &Config{
+		SylveURL: srv.URL, SylveToken: "tok", TLSSkipVerify: true, ShutdownCommand: "shutdown -p now",
+	}}
+	state := new(multistep.BasicStateBag)
+	state.Put("ui", newMockUI())
+	state.Put("vm_rid", uint(rid))
+	state.Put("communicator", new(packer.MockCommunicator))
+
+	if got := step.Run(context.Background(), state); got != multistep.ActionContinue {
+		t.Fatalf("Run() = %v", got)
+	}
+	if n := stops.Load(); n != 0 {
+		t.Errorf("Sylve stop called %d times while the guest shut itself down", n)
+	}
+}

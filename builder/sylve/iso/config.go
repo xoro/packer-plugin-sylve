@@ -187,7 +187,8 @@ type Config struct {
 	// InstallWaitTimeout removed: after boot_command completes the VM is
 	// already running; the SSH communicator polls until SSH is reachable.
 
-	// ShutdownCommand is the command sent over SSH to shut down the provisioned VM.
+	// ShutdownCommand is the command sent over SSH to shut down the provisioned VM;
+	// the guest is given up to 5 minutes to power itself off before Sylve stops it.
 	// Defaults to "/sbin/poweroff".
 	ShutdownCommand string `mapstructure:"shutdown_command"`
 
