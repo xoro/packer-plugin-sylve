@@ -268,10 +268,18 @@ func (c *Client) UpdateStorageBootOrder(rid uint, storageID int, bootOrder int) 
 // ModifyCPURequest is sent to PUT /api/vm/:rid/hardware/cpu. Sylve replaces the
 // whole CPU configuration: CPUPinning empty removes any pinning.
 type ModifyCPURequest struct {
-	CPUSockets int           `json:"cpuSockets"`
-	CPUCores   int           `json:"cpuCores"`
-	CPUThreads int           `json:"cpuThreads"`
-	CPUPinning []interface{} `json:"cpuPinning"`
+	CPUSockets int          `json:"cpuSockets"`
+	CPUCores   int          `json:"cpuCores"`
+	CPUThreads int          `json:"cpuThreads"`
+	CPUPinning []CPUPinning `json:"cpuPinning"`
+}
+
+// CPUPinning pins a VM's vCPUs to host CPUs: Cores are the logical CPUs' indexes on
+// the host socket Socket (Sylve's interfaces/services/libvirt CPUPinning). Sylve
+// refuses a host CPU another VM has pinned (core_conflict).
+type CPUPinning struct {
+	Socket int   `json:"socket"`
+	Cores  []int `json:"cores"`
 }
 
 // ModifyRAMRequest is sent to PUT /api/vm/:rid/hardware/ram. RAM is in bytes,
@@ -281,11 +289,14 @@ type ModifyRAMRequest struct {
 }
 
 // ModifyVMCPU calls PUT /api/vm/:rid/hardware/cpu to set the VM's CPU topology
-// (sockets x cores x threads vCPUs), without pinning. The VM must be shut off;
-// Sylve answers an unchanged topology with an error (no_changes_detected), so
-// call it only for a change.
-func (c *Client) ModifyVMCPU(rid uint, sockets, cores, threads int) error {
-	req := ModifyCPURequest{CPUSockets: sockets, CPUCores: cores, CPUThreads: threads, CPUPinning: []interface{}{}}
+// (sockets x cores x threads vCPUs) and its pinning -- none when pinning is empty.
+// The VM must be shut off; Sylve answers an unchanged configuration with an error
+// (no_changes_detected), so call it only for a change.
+func (c *Client) ModifyVMCPU(rid uint, sockets, cores, threads int, pinning []CPUPinning) error {
+	if pinning == nil {
+		pinning = []CPUPinning{}
+	}
+	req := ModifyCPURequest{CPUSockets: sockets, CPUCores: cores, CPUThreads: threads, CPUPinning: pinning}
 	var resp APIResponse[interface{}]
 	if err := c.put(fmt.Sprintf("/vm/%d/hardware/cpu", rid), req, &resp); err != nil {
 		return fmt.Errorf("ModifyVMCPU rid=%d: %w", rid, err)

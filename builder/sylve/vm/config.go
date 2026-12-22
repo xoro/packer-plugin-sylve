@@ -111,10 +111,16 @@ type Config struct {
 	// CPUSockets, CPUCores and CPUThreads set the clone's CPU topology before
 	// its first real start (sockets x cores x threads vCPUs). Unset (0) keeps the
 	// template's value for that part; any set part replaces the template's whole
-	// topology, without CPU pinning.
+	// topology, without CPU pinning (cpu_pinning sets it).
 	CPUSockets int `mapstructure:"cpu_sockets"`
 	CPUCores   int `mapstructure:"cpu_cores"`
 	CPUThreads int `mapstructure:"cpu_threads"`
+
+	// CPUPinning pins the clone's vCPUs to these host CPUs (logical CPUs of host
+	// socket 0) before its first start -- Sylve keeps no pinning in a template, so a
+	// clone starts unpinned without it. Empty: no pinning. Sylve refuses a host CPU
+	// another VM has pinned.
+	CPUPinning []int `mapstructure:"cpu_pinning"`
 
 	// RAM sets the clone's memory in MiB before its first real start, at least
 	// 128. Unset (0) keeps the template's.
@@ -219,6 +225,14 @@ func (c *Config) Prepare(raws ...interface{}) ([]string, []string, error) {
 	}
 	if c.CPUSockets < 0 || c.CPUCores < 0 || c.CPUThreads < 0 {
 		errs = packersdk.MultiErrorAppend(errs, errors.New("cpu_sockets, cpu_cores and cpu_threads must be >= 1 when set"))
+	}
+	if seen := map[int]bool{}; len(c.CPUPinning) > 0 {
+		for _, cpu := range c.CPUPinning {
+			if cpu < 0 || seen[cpu] {
+				errs = packersdk.MultiErrorAppend(errs, fmt.Errorf("cpu_pinning: %d is negative or named twice", cpu))
+			}
+			seen[cpu] = true
+		}
 	}
 	if c.RAM < 0 || (c.RAM > 0 && c.RAM < minRAMMiB) {
 		errs = packersdk.MultiErrorAppend(errs, fmt.Errorf("ram must be at least %d (MiB) when set", minRAMMiB))

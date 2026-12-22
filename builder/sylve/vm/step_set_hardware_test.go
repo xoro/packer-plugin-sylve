@@ -126,3 +126,17 @@ func TestStepSetHardware_Failures(t *testing.T) {
 		})
 	}
 }
+
+// The pinning asked for is always sent -- a clone has none (Sylve keeps none in a template) --, with the
+// template's topology where none is set.
+func TestStepSetHardware_PinsTheTemplatesTopology(t *testing.T) {
+	srv, calls := hardwareServer(t)
+	action, _ := runSetHardware(t, srv, Config{CPUPinning: []int{4, 5, 6, 7}})
+	if action != multistep.ActionContinue {
+		t.Fatalf("action = %v, want continue", action)
+	}
+	want := `PUT /api/vm/5/hardware/cpu {"cpuCores":4,"cpuPinning":[{"cores":[4,5,6,7],"socket":0}],"cpuSockets":1,"cpuThreads":1}`
+	if strings.Join(*calls, "\n") != want {
+		t.Errorf("calls =\n%s\nwant\n%s", strings.Join(*calls, "\n"), want)
+	}
+}
