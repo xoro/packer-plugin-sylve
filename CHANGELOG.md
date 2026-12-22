@@ -3,6 +3,12 @@
 
 # Changelog
 
+## [0.5.0] - 2026-12-22
+
+### Features
+
+- _(builders)_ Cpu_pinning pins the clone's vCPUs before its start
+
 ## [0.4.1] - 2026-12-08
 
 ### Bug Fixes
