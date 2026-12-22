@@ -655,7 +655,7 @@ func TestModifyVMCPU_Success(t *testing.T) {
 	})
 	defer srv.Close()
 
-	if err := c.ModifyVMCPU(5, 1, 2, 1); err != nil {
+	if err := c.ModifyVMCPU(5, 1, 2, 1, nil); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if got["cpuSockets"] != float64(1) || got["cpuCores"] != float64(2) || got["cpuThreads"] != float64(1) {
@@ -666,13 +666,31 @@ func TestModifyVMCPU_Success(t *testing.T) {
 	}
 }
 
+// The pinning as Sylve takes it: the host socket and its logical CPUs.
+func TestModifyVMCPU_Pinning(t *testing.T) {
+	var got map[string]interface{}
+	c, srv := serveVM(t, "/api/vm/5/hardware/cpu", http.MethodPut, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		okJSON(w, APIResponse[interface{}]{Status: "ok"})
+	})
+	defer srv.Close()
+
+	if err := c.ModifyVMCPU(5, 2, 2, 2, []CPUPinning{{Socket: 0, Cores: []int{4, 5, 6, 7, 8, 9, 10, 11}}}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	b, _ := json.Marshal(got["cpuPinning"])
+	if string(b) != `[{"cores":[4,5,6,7,8,9,10,11],"socket":0}]` {
+		t.Errorf("cpuPinning = %s", b)
+	}
+}
+
 func TestModifyVMCPU_Error(t *testing.T) {
 	c, srv := serveVM(t, "/api/vm/5/hardware/cpu", http.MethodPut, func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"status":"error","error":"no_changes_detected: 5"}`, http.StatusBadRequest)
 	})
 	defer srv.Close()
 
-	if err := c.ModifyVMCPU(5, 1, 1, 1); err == nil {
+	if err := c.ModifyVMCPU(5, 1, 1, 1, nil); err == nil {
 		t.Fatal("expected error for 400 response, got nil")
 	}
 }

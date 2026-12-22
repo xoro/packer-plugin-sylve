@@ -12,9 +12,10 @@ import (
 	"github.com/xoro/packer-plugin-sylve/internal/client"
 )
 
-// StepSetHardware gives the clone the configured CPU topology and memory
-// (cpu_sockets, cpu_cores, cpu_threads, ram) before its first real start: a
-// template's size suits what it was built for, a clone may need less or more.
+// StepSetHardware gives the clone the configured CPU topology, its pinning and its
+// memory (cpu_sockets, cpu_cores, cpu_threads, cpu_pinning, ram) before its first
+// real start: a template's size suits what it was built for, a clone may need less
+// or more -- and Sylve keeps no pinning in a template.
 //
 // It runs after StepFixNIC, which leaves the clone's libvirt domain shut off --
 // Sylve changes hardware only then. A part left unset keeps the template's
@@ -27,7 +28,7 @@ type StepSetHardware struct {
 // Run reads the clone's current size and changes what differs.
 func (s *StepSetHardware) Run(_ context.Context, state multistep.StateBag) multistep.StepAction {
 	cfg := s.Config
-	if cfg.CPUSockets == 0 && cfg.CPUCores == 0 && cfg.CPUThreads == 0 && cfg.RAM == 0 {
+	if cfg.CPUSockets == 0 && cfg.CPUCores == 0 && cfg.CPUThreads == 0 && len(cfg.CPUPinning) == 0 && cfg.RAM == 0 {
 		return multistep.ActionContinue
 	}
 	ui := state.Get("ui").(packersdk.Ui)
@@ -46,10 +47,15 @@ func (s *StepSetHardware) Run(_ context.Context, state multistep.StateBag) multi
 	}
 	sockets, cores, threads := orKeep(cfg.CPUSockets, vm.CPUSockets), orKeep(cfg.CPUCores, vm.CPUCores),
 		orKeep(cfg.CPUThreads, vm.CPUThreads)
-	if sockets != vm.CPUSockets || cores != vm.CPUCores || threads != vm.CPUThreads {
-		ui.Say(fmt.Sprintf("Setting the VM's CPUs: %d socket(s) x %d core(s) x %d thread(s) (template: %d x %d x %d)",
-			sockets, cores, threads, vm.CPUSockets, vm.CPUCores, vm.CPUThreads))
-		if err := c.ModifyVMCPU(rid, sockets, cores, threads); err != nil {
+	// A clone has no pinning (Sylve keeps none in a template): asked for, it is always a change.
+	var pinning []client.CPUPinning
+	if len(cfg.CPUPinning) > 0 {
+		pinning = []client.CPUPinning{{Socket: 0, Cores: cfg.CPUPinning}}
+	}
+	if sockets != vm.CPUSockets || cores != vm.CPUCores || threads != vm.CPUThreads || pinning != nil {
+		ui.Say(fmt.Sprintf("Setting the VM's CPUs: %d socket(s) x %d core(s) x %d thread(s), pinned to host CPUs %v "+
+			"(template: %d x %d x %d)", sockets, cores, threads, cfg.CPUPinning, vm.CPUSockets, vm.CPUCores, vm.CPUThreads))
+		if err := c.ModifyVMCPU(rid, sockets, cores, threads, pinning); err != nil {
 			return halt(err)
 		}
 	}

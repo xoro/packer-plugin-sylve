@@ -86,6 +86,7 @@ type FlatConfig struct {
 	CPUSockets                *int              `mapstructure:"cpu_sockets" cty:"cpu_sockets" hcl:"cpu_sockets"`
 	CPUCores                  *int              `mapstructure:"cpu_cores" cty:"cpu_cores" hcl:"cpu_cores"`
 	CPUThreads                *int              `mapstructure:"cpu_threads" cty:"cpu_threads" hcl:"cpu_threads"`
+	CPUPinning                []int             `mapstructure:"cpu_pinning" cty:"cpu_pinning" hcl:"cpu_pinning"`
 	RAM                       *int              `mapstructure:"ram" cty:"ram" hcl:"ram"`
 }
 
@@ -177,6 +178,7 @@ func (*FlatConfig) HCL2Spec() map[string]hcldec.Spec {
 		"cpu_sockets":                  &hcldec.AttrSpec{Name: "cpu_sockets", Type: cty.Number, Required: false},
 		"cpu_cores":                    &hcldec.AttrSpec{Name: "cpu_cores", Type: cty.Number, Required: false},
 		"cpu_threads":                  &hcldec.AttrSpec{Name: "cpu_threads", Type: cty.Number, Required: false},
+		"cpu_pinning":                  &hcldec.AttrSpec{Name: "cpu_pinning", Type: cty.List(cty.Number), Required: false},
 		"ram":                          &hcldec.AttrSpec{Name: "ram", Type: cty.Number, Required: false},
 	}
 	return s

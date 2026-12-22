@@ -119,6 +119,9 @@ func TestBuilder_Prepare_Hardware(t *testing.T) {
 		{"negative memory", map[string]interface{}{"ram": -1}, false},
 		{"negative sockets", map[string]interface{}{"cpu_sockets": -1}, false},
 		{"negative threads", map[string]interface{}{"cpu_threads": -2}, false},
+		{"pinned to P-cores", map[string]interface{}{"cpu_pinning": []int{4, 5, 6, 7}}, true},
+		{"a CPU pinned twice", map[string]interface{}{"cpu_pinning": []int{4, 4}}, false},
+		{"a negative CPU pinned", map[string]interface{}{"cpu_pinning": []int{-1}}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			raw := map[string]interface{}{

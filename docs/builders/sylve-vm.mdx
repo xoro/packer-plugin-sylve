@@ -201,6 +201,12 @@ off, and the builder sends only what differs from the template.
   replaces the template's whole CPU topology (sockets x cores x threads vCPUs),
   without CPU pinning.
 
+- `cpu_pinning` ([]int) - Host CPUs (logical CPUs of host socket 0) to pin the
+  clone's vCPUs to, set before its first start. Sylve keeps no pinning in a
+  template, so a clone starts unpinned without it -- e.g. a guest that needs the
+  P-cores of a hybrid CPU. Each CPU once; Sylve refuses a CPU another VM has
+  pinned.
+
 - `ram` (int) - Memory in MiB, at least `128`.
 
 ```hcl
@@ -209,6 +215,16 @@ source "sylve-vm" "test" {
   vm_name         = "debian-test"
   cpu_cores       = 1
   ram             = 1024
+  # ...
+}
+```
+
+```hcl
+source "sylve-vm" "windows-test" {
+  source_template = "windows-11-pro"
+  vm_name         = "windows-test"
+  # The template's 2 x 2 x 2 vCPUs on the host's P-cores 4 to 11.
+  cpu_pinning     = [4, 5, 6, 7, 8, 9, 10, 11]
   # ...
 }
 ```
